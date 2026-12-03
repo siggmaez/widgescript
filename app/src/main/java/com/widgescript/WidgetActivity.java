@@ -53,7 +53,7 @@ public class WidgetActivity extends Activity {
         else super.onBackPressed();
     }
 
-    static class Bridge {
+    public static class Bridge {
         private final SharedPreferences prefs;
 
         Bridge(Context ctx, String id) {
