@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Карточка виджета -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,28 h40 a10,10 0 0 1 10,10 v32 a10,10 0 0 1 -10,10 h-40 a10,10 0 0 1 -10,-10 v-32 a10,10 0 0 1 10,-10 z" />
+    <!-- Полоса заголовка -->
+    <path
+        android:fillColor="#FF22D3EE"
+        android:pathData="M24,38 h60 v4 h-60 z" />
+    <!-- Символы кода </> -->
+    <path
+        android:strokeColor="#FF7C3AED"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M46,52 L39,59 L46,66 M62,52 L69,59 L62,66 M57,50 L51,68" />
+</vector>

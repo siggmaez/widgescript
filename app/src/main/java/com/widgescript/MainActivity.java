@@ -5,66 +5,65 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.WebView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.File;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
-/**
- * Главный экран: список виджетов, запуск, редактирование файлов.
- */
+/** Главный экран: список виджетов карточками, кнопка «+» для нового. */
 public class MainActivity extends Activity {
 
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
     private WidgetStore store;
-    private LinearLayout root;
-    private ListView list;
-    private ArrayAdapter<String> adapter;
-    private final List<String> ids = new ArrayList<>();
+    private LinearLayout list;
+    private TextView subtitle;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new WidgetStore(this);
         store.installExamplesIfMissing();
+        getWindow().setStatusBarColor(Ui.BG);
 
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24, 24, 24, 24);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.BG);
 
-        TextView title = new TextView(this);
-        title.setText("WidgeScript");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-        title.setPadding(0, 0, 0, 16);
-        root.addView(title);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(this, 20), Ui.dp(this, 48), Ui.dp(this, 20), 0);
 
-        Button create = new Button(this);
-        create.setText("+ Новый виджет");
-        create.setOnClickListener(v -> askNewWidget());
-        root.addView(create, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.addView(Ui.text(this, "WidgeScript", 28, Ui.TEXT, true));
+        subtitle = Ui.text(this, "", 14, Ui.MUTED, false);
+        subtitle.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 18));
+        col.addView(subtitle);
 
-        list = new ListView(this);
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, pos, id) -> openWidget(ids.get(pos)));
-        list.setOnItemLongClickListener((p, v, pos, id) -> {
-            showWidgetMenu(ids.get(pos));
-            return true;
-        });
-        root.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, 0, 0, Ui.dp(this, 100));
+        sv.addView(list);
+        col.addView(sv, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+        root.addView(col, new FrameLayout.LayoutParams(MATCH, MATCH));
+
+        TextView fab = Ui.text(this, "+", 30, 0xFFFFFFFF, false);
+        fab.setGravity(Gravity.CENTER);
+        fab.setBackground(Ui.oval(Ui.ACCENT));
+        fab.setOnClickListener(v -> askNewWidget());
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(
+                Ui.dp(this, 60), Ui.dp(this, 60), Gravity.BOTTOM | Gravity.END);
+        fp.setMargins(0, 0, Ui.dp(this, 24), Ui.dp(this, 24));
+        root.addView(fab, fp);
 
         setContentView(root);
     }
@@ -76,35 +75,72 @@ public class MainActivity extends Activity {
     }
 
     private void reload() {
-        ids.clear();
-        adapter.clear();
-        for (String id : store.listIds()) {
-            ids.add(id);
-            adapter.add(store.readName(id) + "  (" + id + ")");
+        list.removeAllViews();
+        List<String> ids = store.listIds();
+        Collections.sort(ids);
+        subtitle.setText(ids.isEmpty() ? "Виджетов пока нет" : "Виджетов: " + ids.size());
+        if (ids.isEmpty()) {
+            TextView empty = Ui.text(this, "Нажмите «+», чтобы создать первый виджет", 15, Ui.MUTED, false);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, Ui.dp(this, 40), 0, 0);
+            list.addView(empty, new LinearLayout.LayoutParams(MATCH, WRAP));
+            return;
         }
-        adapter.notifyDataSetChanged();
+        for (String id : ids) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+            lp.setMargins(0, 0, 0, Ui.dp(this, 12));
+            list.addView(card(id), lp);
+        }
+    }
+
+    private View card(final String id) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Ui.dp(this, 14);
+        card.setPadding(p, p, p, p);
+        card.setBackground(Ui.rounded(Ui.SURFACE, 16, this));
+
+        String name = store.readName(id);
+        TextView badge = Ui.text(this, name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(),
+                18, 0xFFFFFFFF, true);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(Ui.rounded(Ui.ACCENT, 12, this));
+        card.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44)));
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 8), 0);
+        TextView title = Ui.text(this, name, 16, Ui.TEXT, true);
+        title.setSingleLine(true);
+        info.addView(title);
+        info.addView(Ui.text(this, id, 12, Ui.MUTED, false));
+        card.addView(info, new LinearLayout.LayoutParams(0, WRAP, 1f));
+
+        TextView run = Ui.flatButton(this, "▶", Ui.ACCENT2);
+        run.setOnClickListener(v -> openWidget(id));
+        card.addView(run);
+
+        card.setOnClickListener(v -> openEditor(id));
+        card.setOnLongClickListener(v -> {
+            confirmDelete(id);
+            return true;
+        });
+        return card;
     }
 
     private void openWidget(String id) {
-        Intent i = new Intent(this, WidgetActivity.class);
-        i.putExtra(WidgetActivity.EXTRA_ID, id);
-        startActivity(i);
+        startActivity(new Intent(this, WidgetActivity.class).putExtra(WidgetActivity.EXTRA_ID, id));
     }
 
-    private void showWidgetMenu(String id) {
-        new AlertDialog.Builder(this)
-                .setTitle(store.readName(id))
-                .setItems(new String[]{"Запустить", "Редактировать", "Удалить"}, (d, which) -> {
-                    if (which == 0) openWidget(id);
-                    else if (which == 1) editWidget(id);
-                    else confirmDelete(id);
-                })
-                .show();
+    private void openEditor(String id) {
+        startActivity(new Intent(this, EditorActivity.class).putExtra(EditorActivity.EXTRA_ID, id));
     }
 
     private void confirmDelete(String id) {
         new AlertDialog.Builder(this)
-                .setMessage("Удалить виджет " + id + "?")
+                .setTitle("Удалить виджет?")
+                .setMessage(store.readName(id) + " (" + id + ")")
                 .setPositiveButton("Удалить", (d, w) -> {
                     store.delete(id);
                     reload();
@@ -131,62 +167,9 @@ public class MainActivity extends Activity {
                         return;
                     }
                     store.createBlank(id);
-                    reload();
-                    editWidget(id);
+                    openEditor(id);
                 })
                 .setNegativeButton("Отмена", null)
-                .show();
-    }
-
-    private static final String[] FILES = {"index.html", "style.css", "script.js"};
-
-    /** Редактор: выбор файла, поле текста, сохранение. */
-    private void editWidget(String id) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(24, 24, 24, 24);
-
-        EditText editor = new EditText(this);
-        editor.setGravity(Gravity.TOP | Gravity.START);
-        editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        editor.setTypeface(android.graphics.Typeface.MONOSPACE);
-        editor.setText(store.readFile(id, FILES[0]));
-
-        final String[] current = {FILES[0]};
-
-        LinearLayout tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        for (String f : FILES) {
-            Button b = new Button(this);
-            b.setText(f);
-            b.setOnClickListener(v -> {
-                store.writeFile(id, current[0], editor.getText().toString());
-                current[0] = f;
-                editor.setText(store.readFile(id, f));
-            });
-            tabs.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-
-        Button save = new Button(this);
-        save.setText("Сохранить и открыть");
-        save.setOnClickListener(v -> {
-            store.writeFile(id, current[0], editor.getText().toString());
-            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show();
-            openWidget(id);
-        });
-
-        box.addView(tabs);
-        box.addView(editor, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        box.addView(save);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Редактор: " + id)
-                .setView(box)
-                .setPositiveButton("Сохранить", (d, w) ->
-                        store.writeFile(id, current[0], editor.getText().toString()))
-                .setNegativeButton("Закрыть", null)
                 .show();
     }
 }
